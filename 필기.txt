@@ -1,0 +1,104 @@
+프로젝트 생성
+- Name: "k8s"
+- Language: Java
+- Type: Gradle - Groovy
+- Group: "com.test"
+- Artifact: "k8s"
+- Package name: "com.test.k8s"
+- Java: 17
+- Packaging: jar
+- Dependencies:
+	- Spring Web
+	- Spring Boot DevTools
+
+파일
+- "com.test.k8s.controller" > "MainController.java"
+- Dockerfile
+
+
+도커 이미지 빌드
+$ docker build -t my-k8s .
+
+쿠버네티스 설정
+- "k8s-app.yml"
+
+$ kubectl apply -f k8s-app.yml
+
+브라우저 > http://localhost:30000
+
+
+
+장애 복구 테스트
+- Self-Healing
+
+$ kubectl get pods
+
+- 운영 중인 컨테이너 문제 발생 > 파드 강제 삭제
+$ kubectl delete pod spring-boot-app-6dfdb9c7df-6x2dj
+                     spring-boot-app-6dfdb9c7df-5txzm
+
+
+
+오토 스케일링 + 로드 밸런싱
+- CPU 점유율(RAM) 기준 판단
+- 도커 데스크톱 > CPU 사용량 판단하는 기능이 없다. > Metrics Server 설치 > 기반으로 오토 스케일링
+
+$ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+
+$ kubectl edit deployment metrics-server -n kube-system
+
+        args:
+        - --cert-dir=/tmp
+        - --secure-port=10250
+        - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
+        - --kubelet-use-node-status-port
+        - --metric-resolution=15s
+        - --kubelet-insecure-tls
+
+# 확인하기
+$ kubectl get pods -n kube-system
+
+# 삭제하기
+$ kubectl delete -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml --ignore-not-found=true
+
+
+
+오토 스케일링 테스트하기
+
+$ kubectl autoscale deployment spring-boot-app --cpu-percent=50 --min=1 --max=3
+
+# 확인
+$ kubectl get hpa -w
+
+
+# Powershell
+$ while ($true) { curl http://localhost:30000/work; sleep 0.5 } 
+
+
+# CPU 재조정
+$ kubectl delete hpa spring-boot-app
+
+$ kubectl autoscale deployment spring-boot-app --cpu-percent=10 --min=1 --max=3
+
+
+
+
+프로젝트 적용
+1. EC2 > 우분투 + 쿠버네티스 설치
+
+2. EKS + EC2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
